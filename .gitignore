@@ -12,3 +12,6 @@ COPIAS_SEGURIDAD/
 registro_avisos.csv
 PEC_MODULOS.xlsx
 configuracion.ini
+
+# Temporales de la instalación (correos preparados para Thunderbird)
+TMP/

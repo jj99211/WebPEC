@@ -8,6 +8,17 @@ Numeración **X.YY**:
 La versión en uso está en el fichero `VERSION` y se ve junto al nombre de la aplicación.
 Cada versión queda guardada en git con su etiqueta (`git tag` las muestra).
 
+## 3.51 — 2026-12-07
+
+- **Sin carpetas fuera de WebPEC:** el PDF y el texto de los correos que se preparan para Thunderbird ya no se dejan en
+  `WebPEC_correo` de la carpeta personal, sino en `TMP/` dentro de la carpeta de WebPEC. Con el Thunderbird instalado
+  como snap (Ubuntu), que no puede leer otros discos, van a su propia carpeta, `~/snap/thunderbird/common/WebPEC_correo`.
+  Al arrancar se borra la `~/WebPEC_correo` antigua (solo tenía copias de correos ya preparados).
+- **Se guardan los ficheros de correos importados:** al importar los correos del alumnado (p. ej. el CSV de
+  participantes del aula virtual), el fichero se guarda tal cual en `DATOS/CORREOS_AULA_VIRTUAL/`, sin pisar otro
+  distinto con el mismo nombre. Se ven y se descargan en Informes → «Correos del alumnado importados». Los que ya
+  hubiera en esa carpeta también aparecen.
+
 ## 3.50 — 2026-11-19
 
 - **Reprocesar** el último informe de un módulo (Informes → Informes ya procesados, y en la simulación de Avisos):

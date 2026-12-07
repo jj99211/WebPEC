@@ -76,6 +76,8 @@ ACTIVIDAD = "actividad.csv"
 ALUMNADO = "alumnado.csv"
 BAJAS = "bajas_alumnado.csv"
 CORREOS_4 = "correos_alumnado.csv"  # el fichero de correos del formato de datos 4
+CORREOS_IMPORTADOS = "CORREOS_AULA_VIRTUAL"  # originales de los ficheros de correos importados
+TMP = "TMP"  # temporales de la instalación (no es programa ni datos)
 
 # Formato de los datos. 2: WebPEC 2.x (datos sueltos en la carpeta del programa);
 # 3: carpeta DATOS/ y registro con anulaciones; 4: registro con quién genera, entrega y anula;
@@ -94,9 +96,11 @@ FORMATOS_FECHA = {"AAAAMMDD": "%Y%m%d", "DDMMAAAA": "%d%m%Y"}
 CONVERSORES = ["auto", "libreoffice", "word", "ninguno"]
 # Programa de correo: auto (Thunderbird si está instalado; si no, fichero .eml), thunderbird o eml
 PROGRAMAS_CORREO = ["auto", "thunderbird", "eml"]
-# Carpeta personal donde se dejan el PDF y el texto de cada correo para el programa de correo
-# (Thunderbird instalado como snap en Linux no puede leer /tmp ni otros discos)
-CARPETA_CORREO = Path.home() / "WebPEC_correo"
+# Carpeta donde se dejan el PDF y el texto de cada correo para el programa de correo: TMP/ de la instalación.
+# Thunderbird instalado como snap (Linux) no puede leer /tmp ni otros discos, pero sí su carpeta «common».
+CARPETA_CORREO = PROGRAMA / TMP
+CARPETA_CORREO_SNAP = Path.home() / "snap" / "thunderbird" / "common" / "WebPEC_correo"
+CARPETA_CORREO_ANTIGUA = Path.home() / "WebPEC_correo"  # la de la 3.50 y anteriores: se borra al arrancar
 
 CONFIGURACION_DEFECTO = {
     "centro": "IES Rosa Chacel",
@@ -742,11 +746,36 @@ def buscar_thunderbird():
     return None
 
 
-def preparar_carpeta_correo():
-    """Crea CARPETA_CORREO y borra lo que dejaron los correos de hace más de dos días."""
-    CARPETA_CORREO.mkdir(exist_ok=True)
+def es_snap(programa):
+    """¿Es un Thunderbird instalado como snap? (/snap/bin/thunderbird, o un guion de /usr/bin que lanza el snap)"""
+    ruta = Path(programa)
+    if str(ruta).startswith("/snap/") or ruta.resolve().name == "snap":
+        return True
+    try:
+        if ruta.stat().st_size > 65536:
+            return False
+        contenido = ruta.read_bytes()
+        return contenido.startswith(b"#!") and b"/snap/" in contenido
+    except OSError:
+        return False
+
+
+def carpeta_correo(programa):
+    """Dónde dejar adjunto y texto para el programa de correo: TMP/ de la instalación o la carpeta del snap."""
+    return CARPETA_CORREO_SNAP if os.name != "nt" and es_snap(programa) else CARPETA_CORREO
+
+
+def borrar_carpeta_correo_antigua():
+    """La 3.50 y anteriores dejaban los correos en ~/WebPEC_correo (solo copias de correos ya preparados)."""
+    if CARPETA_CORREO_ANTIGUA.is_dir() and not CARPETA_CORREO_ANTIGUA.is_symlink():
+        shutil.rmtree(CARPETA_CORREO_ANTIGUA, ignore_errors=True)
+
+
+def preparar_carpeta_correo(carpeta):
+    """Crea la carpeta de los correos y borra lo que dejaron los correos de hace más de dos días."""
+    carpeta.mkdir(parents=True, exist_ok=True)
     limite = time.time() - 2 * 24 * 3600
-    for fichero in CARPETA_CORREO.iterdir():
+    for fichero in carpeta.iterdir():
         try:
             if fichero.is_file() and fichero.stat().st_mtime < limite:
                 fichero.unlink()
@@ -1215,7 +1244,7 @@ class Motor:
         self.preparar()
 
     def preparar(self):
-        for carpeta in (NUEVOS, PROCESAR, PROCESADOS, PENDIENTES, REALIZADOS, ANULADOS):
+        for carpeta in (NUEVOS, PROCESAR, PROCESADOS, PENDIENTES, REALIZADOS, ANULADOS, CORREOS_IMPORTADOS):
             (self.base / carpeta).mkdir(parents=True, exist_ok=True)
         if not (self.base / HOJA_MODULOS).exists():
             crear_hoja_modulos(self.base / HOJA_MODULOS)
@@ -2137,7 +2166,36 @@ class Motor:
                 fichas[clave] = dict({c: "" for c in CAMPOS_ALUMNADO}, grupo=g, alumno=alumno, correo=correo)
                 resultado["nuevos"] += 1
         escribir_alumnado(self.base / ALUMNADO, fichas.values())
+        resultado["guardado"] = self._guardar_correos_importados(nombre, datos)
         return resultado
+
+    def _guardar_correos_importados(self, nombre, datos):
+        """Guarda tal cual el fichero importado en CORREOS_AULA_VIRTUAL/, sin pisar otro con el mismo nombre."""
+        carpeta = self.base / CORREOS_IMPORTADOS
+        carpeta.mkdir(parents=True, exist_ok=True)
+        nombre = re.sub(r'[\x00-\x1f<>:"/\\|?*]', "_", Path((nombre or "").replace("\\", "/")).name).strip(" .")
+        destino = carpeta / (nombre or "correos.csv")
+        n = 1
+        while destino.exists():
+            if destino.is_file() and destino.read_bytes() == datos:
+                return destino.name  # ya estaba guardado
+            n += 1
+            destino = carpeta / f"{Path(nombre).stem}_{n}{Path(nombre).suffix}"
+        destino.write_bytes(datos)
+        return destino.name
+
+    def correos_importados(self):
+        """Ficheros de correos importados (los más recientes primero)."""
+        carpeta = self.base / CORREOS_IMPORTADOS
+        ficheros = [f for f in carpeta.iterdir() if f.is_file()] if carpeta.is_dir() else []
+        return [{"archivo": f.name, "fecha": datetime.fromtimestamp(f.stat().st_mtime).strftime("%d/%m/%Y %H:%M")}
+                for f in sorted(ficheros, key=lambda f: (f.stat().st_mtime, f.name), reverse=True)]
+
+    def ruta_correos_importado(self, archivo):
+        ruta = self.base / CORREOS_IMPORTADOS / Path(archivo or "").name
+        if not archivo or not ruta.is_file():
+            raise ErrorPEC(f"No existe {archivo}")
+        return ruta
 
     def _ficha_propia(self, fichas, grupo, alumno):
         """La fila del alumno/a en su grupo (se crea si no existe); absorbe la que no tiene grupo."""
@@ -2241,15 +2299,16 @@ class Motor:
             thunderbird = buscar_thunderbird()
             if not thunderbird:
                 raise ErrorPEC("No se encuentra Thunderbird. En Configuración se puede elegir «fichero .eml».")
-            preparar_carpeta_correo()
+            carpeta_tmp = carpeta_correo(thunderbird)
+            preparar_carpeta_correo(carpeta_tmp)
             for relativa in rutas:
                 ruta, fila, correo, asunto, html = self._datos_correo(carpeta, relativa)
                 if not correo:
                     sin_correo.append(fila["alumno"])
                 # Copias que el programa de correo pueda leer
-                adjunto = CARPETA_CORREO / ruta.name
+                adjunto = carpeta_tmp / ruta.name
                 shutil.copyfile(ruta, adjunto)
-                cuerpo = CARPETA_CORREO / f"{ruta.stem}.html"
+                cuerpo = carpeta_tmp / f"{ruta.stem}.html"
                 cuerpo.write_text(html, encoding="utf-8")
                 abrir_thunderbird(thunderbird, correo, asunto, cuerpo, adjunto)
                 abiertos += 1

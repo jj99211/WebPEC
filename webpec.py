@@ -156,6 +156,12 @@ class Manejador(BaseHTTPRequestHandler):
                 return self._json(m.estado())
             if ruta == "/api/procesados":
                 return self._json(m.procesados())
+            if ruta == "/api/correos/importados":
+                return self._json(m.correos_importados())
+            if ruta == "/correos_importados":
+                fichero = m.ruta_correos_importado(q.get("archivo", ""))
+                tipo = mimetypes.guess_type(fichero.name)[0] or "application/octet-stream"
+                return self._fichero(fichero.read_bytes(), fichero.name, tipo, True)
             if ruta == "/api/documentos/contar":
                 return self._json(m.contar_documentos())
             if ruta == "/api/documentos":
@@ -867,7 +873,7 @@ def configuracion_previa(datos, programa=BASE):
 # Ficheros de versiones anteriores que ya no forman parte del programa (al actualizar se quitan)
 OBSOLETOS = ["Crear_acceso_directo.bat", "Crear_acceso_directo.sh", "LEEME.txt"]
 # Lo que hay en la carpeta y no es programa: no se copia al instalar en otra carpeta
-NO_PROGRAMA = {motor_pec.DATOS, "__pycache__", *motor_pec.DATOS_2X}
+NO_PROGRAMA = {motor_pec.DATOS, motor_pec.TMP, "__pycache__", *motor_pec.DATOS_2X}
 
 
 def salida_powershell(orden):
@@ -1152,6 +1158,7 @@ def main():
         return
 
     limpiar_temporales()
+    motor_pec.borrar_carpeta_correo_antigua()
     mimetypes.add_type("application/javascript", ".js")
     mimetypes.add_type("image/svg+xml", ".svg")
     try:

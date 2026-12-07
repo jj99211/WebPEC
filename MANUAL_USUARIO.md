@@ -1,7 +1,7 @@
 # WebPEC — Manual de usuario
 
 *Avisos de pérdida de evaluación continua · Departamento de Informática · IES Rosa Chacel (Madrid) ·
-Manual de la versión 3.50*
+Manual de la versión 3.51*
 
 ---
 
@@ -129,6 +129,8 @@ quien empieza a usar WebPEC.
   que en ese módulo no cuentan).
 - **Informes ya procesados** (desplegable): histórico de informes. El último de cada módulo tiene el botón
   **Reprocesar** (ver más abajo).
+- **Correos del alumnado importados** (desplegable): los ficheros de correos importados en Alumnado (por ejemplo,
+  los CSV de participantes del aula virtual), tal como se subieron. Se pueden descargar.
 - **Borrar todos los informes procesados:** borra los PDF de Raíces ya procesados (no afecta a los avisos ni al
   registro).
 
@@ -184,8 +186,9 @@ alumno/a (si se importó en la pestaña Alumnado; si no, queda vacía para escri
 el documento y pide confirmar la recepción, y el **PDF adjunto**. Solo hay que revisarlo y pulsar **Enviar**:
 WebPEC no envía nada por sí mismo. Después, pasar el aviso a Entregados. Si no se usa Thunderbird, en
 Configuración se puede elegir «Fichero .eml»: se descarga un borrador por aviso que se abre con el programa de correo.
-Para que Thunderbird pueda leer los adjuntos, WebPEC deja una copia en la carpeta personal, en `WebPEC_correo`
-(se vacía sola de lo que tenga más de dos días).
+Para que Thunderbird pueda leer los adjuntos, WebPEC deja una copia en la carpeta `TMP` de WebPEC (se vacía sola de
+lo que tenga más de dos días). Con el Thunderbird de Ubuntu (instalado como snap, que no puede leer otros discos), la
+copia va a la carpeta propia de Thunderbird, `snap/thunderbird/common/WebPEC_correo` dentro de la carpeta personal.
 
 **Anular un aviso.** Si un aviso se emitió por error (horas del módulo mal puestas, faltas que después se
 justificaron…), se marca y se pulsa **Anular…**. WebPEC pide el **motivo** (obligatorio) y entonces:
@@ -216,7 +219,9 @@ conservan en «Informes ya procesados»: si se borran, sus módulos desaparecen 
 **Importar correos…** guarda el correo electrónico de cada alumno/a desde un fichero CSV o Excel (por ejemplo, una
 exportación de Raíces o de EducaMadrid) con su nombre y su correo; si el fichero tiene columna de grupo o unidad,
 también se usa. Las columnas se reconocen solas y los correos que ya había se actualizan. Los correos se ven en esta
-pestaña; **WebPEC no envía nada**.
+pestaña; **WebPEC no envía nada**. El fichero importado se guarda tal cual en `DATOS/CORREOS_AULA_VIRTUAL/` (si ya
+hay otro con el mismo nombre y distinto contenido, se guarda con `_2`, `_3`…) y aparece en Informes → «Correos del
+alumnado importados».
 
 En cada fila:
 
@@ -347,6 +352,7 @@ Los datos están en la carpeta `DATOS`, dentro de `WebPEC` (fuera de ella solo e
 | `PEC_MODULOS.xlsx` | Módulos (con las faltas que cuentan en cada uno) y profesorado (si se abre con Excel, cerrarlo antes de usar WebPEC) |
 | `registro_avisos.csv` | Registro de avisos emitidos (no borrar filas a mano) |
 | `configuracion.ini` | Configuración |
+| `CORREOS_AULA_VIRTUAL/` | Originales de los ficheros de correos del alumnado importados |
 | `COPIAS_SEGURIDAD/` | Copias automáticas antes de vaciar el registro o la hoja de módulos, antes de poner al día los datos de una versión anterior y del programa antes de actualizarlo (`programa_vX.YY_…`, las tres últimas) |
 | `alumnado.csv` | Correos del alumnado y nombres corregidos a mano |
 | `bajas_alumnado.csv` | Alumnado dado de baja (por módulo o en todos los de su grupo) |
@@ -358,6 +364,7 @@ Los datos están en la carpeta `DATOS`, dentro de `WebPEC` (fuera de ella solo e
 Fuera de `DATOS` solo está el programa: `plantillas/` (las plantillas .docx de los dos documentos), `web/`, `lib/`
 (librerías incluidas), los lanzadores e instaladores, `VERSION` y `CAMBIOS.md` (versión instalada e historial de
 cambios), este manual (`MANUAL_USUARIO.md` y `.pdf`) y las instrucciones rápidas (`INSTRUCCIONES.html` y `.pdf`).
+Además, `TMP/` guarda unos días las copias de los correos preparados para Thunderbird (se puede borrar).
 Al actualizar se sustituyen todos esos ficheros; los de `DATOS` no se tocan.
 
 ## 7. Problemas frecuentes

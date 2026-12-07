@@ -158,6 +158,7 @@ async function cargarInformes() {
     pintarPendientes(await api("/api/estado"));
   } catch (e) { error(e); lista.innerHTML = ""; }
   cargarProcesados();
+  cargarCorreosImportados();
 }
 cargadores.informes = cargarInformes;
 $("#recargar-informes").addEventListener("click", cargarInformes);
@@ -364,6 +365,18 @@ async function cargarProcesados() {
         <ul class="lista-simple">${lista.map(p => `<li><a href="/informe?id=${encodeURIComponent(p.id)}" target="_blank">${esc(p.archivo)}</a>
           <small>${esc(p.fecha)}</small>${p.ultimo ? ` <button class="enlace" data-reprocesar="${esc(p.id)}">Reprocesar</button>` : ""}</li>`).join("")}</ul>`
       : '<p class="nota" style="margin-top:12px">No hay informes procesados.</p>';
+  } catch (e) { error(e); }
+}
+
+async function cargarCorreosImportados() {
+  try {
+    const lista = await api("/api/correos/importados");
+    $("#lista-correos-importados").innerHTML = lista.length
+      ? `<p class="nota" style="margin-top:12px">Los ficheros de correos (participantes del aula virtual) que se han importado
+          en Alumnado → «Importar correos», tal como se subieron.</p>
+        <ul class="lista-simple">${lista.map(f => `<li><a href="/correos_importados?archivo=${encodeURIComponent(f.archivo)}">${esc(f.archivo)}</a>
+          <small>${esc(f.fecha)}</small></li>`).join("")}</ul>`
+      : '<p class="nota" style="margin-top:12px">Todavía no se ha importado ningún fichero de correos.</p>';
   } catch (e) { error(e); }
 }
 
@@ -1335,6 +1348,7 @@ $("#selector-correos").addEventListener("change", async ev => {
     const r = await subirFichero("/api/correos/importar", fichero, { grupo: ev.target.dataset.grupo || "" });
     tostada(`Correos: ${r.leidos} leídos, ${r.nuevos} nuevos, ${r.actualizados} actualizados`, "ok");
     cargarAlumnado();
+    cargarCorreosImportados();
   } catch (e) { error(e); }
 });
 
