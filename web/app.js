@@ -125,7 +125,8 @@ function mostrarVista(nombre) {
   guardarPreferencia("webpec-vista", nombre);
 }
 
-$$(".pestana").forEach(p => p.addEventListener("click", () => mostrarVista(p.dataset.vista)));
+// Solo las que tienen vista: «Ayuda» se abre en otra pestaña del navegador y el botón de apagado pregunta antes
+$$(".pestana[data-vista]").forEach(p => p.addEventListener("click", () => mostrarVista(p.dataset.vista)));
 
 // ------------------------------------------------------------- informes ---
 

@@ -8,6 +8,15 @@ Numeración **X.YY**:
 La versión en uso está en el fichero `VERSION` y se ve junto al nombre de la aplicación.
 Cada versión queda guardada en git con su etiqueta (`git tag` las muestra).
 
+## 3.52 — 2026-12-30
+
+- **Firmas que faltaban en los documentos:** en los avisos del 7,5 % vuelve a salir el «Fdo.:» con el nombre de
+  Jefatura de Estudios, y en las confirmaciones del 15 %, la línea «Fdo.: ____» del «Recibí». Se perdían desde que se
+  corrigieron las erratas de las plantillas (27/10/2026). Los documentos ya generados no cambian: si hace falta que
+  alguno lleve la firma, se puede añadir a mano, o anular el aviso y reprocesar el último informe del módulo.
+- **Ayuda:** al pulsar «Ayuda» (o el botón de apagado), la pestaña de WebPEC ya no se queda en blanco: sigue en la
+  sección en la que estaba.
+
 ## 3.51 — 2026-12-07
 
 - **Sin carpetas fuera de WebPEC:** el PDF y el texto de los correos que se preparan para Thunderbird ya no se dejan en

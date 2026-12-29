@@ -1046,16 +1046,25 @@ def sustituir_parrafo(parrafo, partes, tabulador=None, sangria_izquierda=None):
     """
     partes = list(partes)
 
-    def cambiar(m):
-        if not partes:
-            return "<w:t></w:t>"
-        texto = partes.pop(0)
+    patron = r"<w:t(?: [^>]*)?>[^<]*</w:t>"
+    quedan = len(re.findall(patron, parrafo))
+
+    def elemento(texto):
         tab = ""
         if texto.startswith("\t"):
             tab, texto = "<w:tab/>", texto[1:]
         return f'{tab}<w:t xml:space="preserve">{escape(texto)}</w:t>'
 
-    parrafo = re.sub(r"<w:t(?: [^>]*)?>[^<]*</w:t>", cambiar, parrafo)
+    def cambiar(m):
+        nonlocal quedan
+        quedan -= 1
+        if not partes:
+            return "<w:t></w:t>"
+        # Si hay más partes que <w:t> (Word los junta al editar la plantilla), el último lleva las que falten
+        ahora = 1 if quedan else len(partes)
+        return "".join(elemento(partes.pop(0)) for _ in range(ahora))
+
+    parrafo = re.sub(patron, cambiar, parrafo)
 
     if tabulador or sangria_izquierda is not None:
         ppr = re.search(r"<w:pPr>.*?</w:pPr>", parrafo, re.S)
